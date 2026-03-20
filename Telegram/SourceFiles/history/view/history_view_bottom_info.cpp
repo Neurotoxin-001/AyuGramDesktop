@@ -215,29 +215,41 @@ TextState BottomInfo::textState(
 	}
 	if (!_forwards.isEmpty()) {
 		const auto forwardsWidth = _forwards.maxWidth();
-		const auto right = width()
+		auto right = width()
 			- withTicksWidth
-			- ((_data.flags & Data::Flag::Pinned) ? st::historyPinWidth : 0)
-			- (_views.isEmpty()
-				? 0
-				: (st::historyViewsSpace
-					+ st::historyViewsWidth
-					+ _views.maxWidth()))
-			- st::historyViewsSpace
-			- st::historyViewsWidth
-			- forwardsWidth;
+			- ((_data.flags & Data::Flag::Pinned) ? st::historyPinWidth : 0);
+		if (!_views.isEmpty()) {
+			right -= st::historyViewsSpace
+				+ st::historyViewsWidth
+				+ _views.maxWidth();
+		}
+		right -= st::historyViewsSpace
+			+ st::historyViewsWidth
+			+ forwardsWidth;
 		const auto inForwards = QRect(
 			right,
 			0,
-			st::historyViewsWidth + forwardsWidth,
+			st::historyViewsWidth
+				+ st::historyViewsSpace
+				+ forwardsWidth,
 			st::msgDateFont->height
 		).contains(position);
 		if (inForwards) {
 			result.customTooltip = true;
-			result.customTooltipText = tr::lng_forwards_tooltip(
-				tr::now,
-				lt_count_decimal,
-				*_data.forwardsCount);
+			const auto fullViews = _data.views
+				? tr::lng_views_tooltip(
+					tr::now,
+					lt_count_decimal,
+					*_data.views)
+				: QString();
+			const auto fullForwards = _data.forwardsCount
+				? ((fullViews.isEmpty() ? QString() : QStringLiteral("\n"))
+					+ tr::lng_forwards_tooltip(
+						tr::now,
+						lt_count_decimal,
+						*_data.forwardsCount))
+				: QString();
+			result.customTooltipText = fullViews + fullForwards;
 		}
 	}
 	const auto inTime = QRect(
@@ -749,13 +761,23 @@ void BottomInfo::layoutRepliesText() {
 void BottomInfo::layoutForwardsText() {
 	if (!AyuSettings::getInstance().showForwardsCount()
 		|| !_data.forwardsCount
+		|| !*_data.forwardsCount
 		|| (_data.flags & Data::Flag::Sending)) {
 		_forwards.clear();
 		return;
 	}
+	auto text = Lang::FormatCountToShort(*_data.forwardsCount).string;
+	if (_data.views && (*_data.views > 0)) {
+		const auto percent = (int64(*_data.forwardsCount) * 100)
+			/ *_data.views;
+		text += u" ("_q;
+		text += percent ? QString::number(percent) : u"<1"_q;
+		text += '%';
+		text += ')';
+	}
 	_forwards.setText(
 		st::msgDateTextStyle,
-		Lang::FormatCountToShort(*_data.forwardsCount).string,
+		text,
 		Ui::NameTextOptions());
 }
 
