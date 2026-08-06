@@ -12,6 +12,7 @@
 #include "ayu/ui/ayu_logo.h"
 #include "ayu/ayu_ui_settings.h"
 #include "ayu/ayu_worker.h"
+#include "ayu/ayu_state.h"
 #include "core/application.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
@@ -408,6 +409,7 @@ AyuSettings &AyuSettings::getInstance() {
 }
 
 void AyuSettings::load() {
+	AyuState::load();
 	auto &settings = getInstance();
 
 	auto p = ReadSettingsJson();
@@ -1058,6 +1060,12 @@ void AyuSettings::setShowMessageShot(bool val) {
 	save();
 }
 
+void AyuSettings::setShowHideButtonNearPosts(bool val) {
+	if (_showHideButtonNearPosts.current() == val) return;
+	_showHideButtonNearPosts = val;
+	save();
+}
+
 void AyuSettings::setFilterZalgo(bool val) {
 	if (_filterZalgo.current() == val) return;
 	_filterZalgo = val;
@@ -1234,6 +1242,7 @@ void to_json(nlohmann::json &j, const AyuSettings &s) {
 		{"showPeerId", s._showPeerId.current()},
 		{"showMessageSeconds", s._showMessageSeconds.current()},
 		{"showMessageShot", s._showMessageShot.current()},
+		{"showHideButtonNearPosts", s._showHideButtonNearPosts.current()},
 		{"filterZalgo", s._filterZalgo.current()},
 		{"stickerConfirmation", s._stickerConfirmation.current()},
 		{"gifConfirmation", s._gifConfirmation.current()},
@@ -1350,6 +1359,7 @@ void from_json(const nlohmann::json &j, AyuSettings &s) {
 	s._showPeerId = ValueOr(j, "showPeerId", defaults._showPeerId.current());
 	s._showMessageSeconds = ValueOr(j, "showMessageSeconds", defaults._showMessageSeconds.current());
 	s._showMessageShot = ValueOr(j, "showMessageShot", defaults._showMessageShot.current());
+	s._showHideButtonNearPosts = ValueOr(j, "showHideButtonNearPosts", defaults._showHideButtonNearPosts.current());
 	s._filterZalgo = ValueOr(j, "filterZalgo", defaults._filterZalgo.current());
 	s._stickerConfirmation = ValueOr(j, "stickerConfirmation", defaults._stickerConfirmation.current());
 	s._gifConfirmation = ValueOr(j, "gifConfirmation", defaults._gifConfirmation.current());

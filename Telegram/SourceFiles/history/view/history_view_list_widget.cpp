@@ -733,7 +733,9 @@ ListWidget::ListWidget(
 		_session->changes().peerUpdates(
 			Data::PeerUpdate::Flag::IsBlocked
 		) | rpl::to_empty,
-		FiltersCacheController::updates()
+		FiltersCacheController::updates(),
+		AyuSettings::getInstance().showHideButtonNearPostsChanges(
+		) | rpl::to_empty
 	) | rpl::on_next([=] {
 		crl::on_main(this, [=] {
 			if (_viewsCapacity.empty()) {
