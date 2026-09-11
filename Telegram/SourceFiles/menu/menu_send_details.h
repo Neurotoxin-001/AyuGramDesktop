@@ -64,6 +64,9 @@ struct Details {
 	bool effectAllowed = false;
 	bool replyToForward = false;
 	std::optional<bool> silentByDefault;
+	int ungroupedFilesCount = 0;
+	int forwardedMessagesCount = 0;
+	int forwardedPostsCount = 0;
 };
 
 } // namespace SendMenu
