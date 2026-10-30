@@ -92,6 +92,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ayu/ayu_state.h"
 #include "ayu/features/filters/filters_cache_controller.h"
 #include "ayu/features/filters/filters_controller.h"
+#include "ayu/utils/telegram_helpers.h"
 
 
 namespace {
@@ -3038,6 +3039,24 @@ void History::resolveChatListMessageGroup() {
 
 HistoryItem *History::chatListMessage() const {
 	return _chatListMessage.value_or(nullptr);
+}
+
+HistoryItem *History::chatListDisplayMessage() const {
+	const auto result = chatListPreviewMessage();
+	if (!result || !isMessageHidden(result)) {
+		return result;
+	}
+	// The list widget can show loaded messages without creating history blocks.
+	auto previous = static_cast<HistoryItem*>(nullptr);
+	for (const auto &item : _items) {
+		if (item->id < result->id
+			&& (!previous || item->id > previous->id)
+			&& item->isRegular()
+			&& !isMessageHidden(item.get())) {
+			previous = item.get();
+		}
+	}
+	return previous ? previous : result;
 }
 
 bool History::chatListMessageKnown() const {
