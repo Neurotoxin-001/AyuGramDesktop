@@ -260,6 +260,31 @@ constexpr auto kCommonModifiers = 0
 	| Qt::ControlModifier;
 const auto kPsaAboutPrefix = "cloud_lng_about_psa_";
 
+void RefreshHiddenMessageLayout(History *history) {
+	if (!history) {
+		return;
+	}
+	auto lastShown = static_cast<HistoryView::Element*>(nullptr);
+	for (const auto &block : history->blocks) {
+		for (const auto &view : block->messages) {
+			view->setPendingResize();
+			if (view->isHidden()) {
+				view->setDisplayDate(false);
+				view->refreshForumThreadBar(nullptr, false);
+				view->setAttachToPrevious(false);
+				view->setAttachToNext(false);
+			} else {
+				view->previousInBlocksChanged();
+				lastShown = view.get();
+			}
+		}
+	}
+	if (lastShown) {
+		lastShown->nextInBlocksRemoved();
+	}
+	history->forceFullResize();
+}
+
 [[nodiscard]] rpl::producer<PeerData*> ActivePeerValue(
 		not_null<Window::SessionController*> controller) {
 	return controller->activeChatValue(
@@ -843,33 +868,20 @@ HistoryWidget::HistoryWidget(
 			Data::PeerUpdate::Flag::IsBlocked
 		) | rpl::to_empty,
 		FiltersCacheController::updates()
-	) | rpl::on_next([=] {
-		crl::on_main(this, [=] {
-			if (!_history) {
-				return;
-			}
-			_history->forceFullResize();
-			if (_migrated) {
-				_migrated->forceFullResize();
-			}
-			updateHistoryGeometry();
-			update();
-
-			const auto owner = &_history->owner();
-			for (const auto &block : _history->blocks) {
-				if (!block) {
-					continue;
-				}
-				for (const auto &view : block->messages) {
-					if (!view) {
-						continue;
-					}
-					owner->requestViewResize(view.get());
-					owner->requestItemViewRefresh(view->data());
-				}
-			}
-		});
-	}, lifetime());
+	) | rpl::on_next(
+		[=]
+		{
+			crl::on_main(
+				this,
+				[=]
+				{
+					RefreshHiddenMessageLayout(_history);
+					RefreshHiddenMessageLayout(_migrated);
+					updateHistoryGeometry();
+					update();
+				});
+		},
+		lifetime());
 
 	Core::App().settings().largeEmojiChanges(
 	) | rpl::on_next([=] {
