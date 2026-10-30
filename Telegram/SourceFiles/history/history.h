@@ -424,6 +424,7 @@ public:
 	Dialogs::UnreadState chatListUnreadState() const override;
 	Dialogs::BadgesState chatListBadgesState() const override;
 	HistoryItem *chatListMessage() const override;
+	[[nodiscard]] HistoryItem *chatListDisplayMessage() const;
 	bool chatListMessageKnown() const override;
 	[[nodiscard]] HistoryItem *chatListPreviewMessage() const;
 	[[nodiscard]] bool chatListPreviewMessageUnread(
