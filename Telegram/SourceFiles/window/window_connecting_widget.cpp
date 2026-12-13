@@ -451,11 +451,7 @@ auto ConnectionState::computeLayout(const State &state) const -> Layout {
 	auto result = Layout();
 	result.proxyEnabled = state.useProxy;
 	result.progressShown = (state.type != State::Type::Connected);
-	result.visible = state.exposed
-		&& !state.updateReady
-		&& (state.useProxy
-			|| state.type == State::Type::Connecting
-			|| state.type == State::Type::Waiting);
+	result.visible = state.exposed && !state.updateReady;
 	switch (state.type) {
 	case State::Type::Connecting:
 		result.text = state.underCursor
