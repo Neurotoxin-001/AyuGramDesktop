@@ -3171,6 +3171,9 @@ if (WIN32)
         target_link_options(Telegram PRIVATE /SUBSYSTEM:WINDOWS,6.01)
     endif()
 
+    set_property(TARGET Telegram PROPERTY MSVC_DEBUG_INFORMATION_FORMAT
+        "$<$<NOT:$<CONFIG:Release>>:${CMAKE_MSVC_DEBUG_INFORMATION_FORMAT}>"
+    )
     target_link_options(Telegram PRIVATE /PDBPAGESIZE:8192)
 elseif (APPLE)
     if (NOT DESKTOP_APP_USE_PACKAGED)
