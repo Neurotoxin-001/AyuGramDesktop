@@ -2426,6 +2426,10 @@ void History::scheduleFilteredUnreadCountUpdate() {
 	_filteredUnreadUpdateScheduled = true;
 	crl::on_main(this, [=] {
 		_filteredUnreadUpdateScheduled = false;
+		if (peer->isBroadcast() && inChatList()) {
+			updateChatListSortPosition();
+			updateChatListEntry();
+		}
 		const auto count = countFilteredUnreadMessages();
 		if (_filteredUnreadCount == count) {
 			return;
@@ -2745,7 +2749,13 @@ void History::applyPinnedUpdate(const MTPDupdateDialogPinned &data) {
 }
 
 TimeId History::adjustedChatListTimeId() const {
-	const auto result = std::max(chatListTimeId(), topMessageHintDate());
+	auto result = std::max(chatListTimeId(), topMessageHintDate());
+	if (peer->isBroadcast()) {
+		const auto display = chatListDisplayMessage();
+		if (display && display != chatListPreviewMessage()) {
+			result = display->date();
+		}
+	}
 	if (const auto channel = peer->asChannel()) {
 		if (channel->isCommunity()) {
 			if (const auto info = channel->communityInfo()) {

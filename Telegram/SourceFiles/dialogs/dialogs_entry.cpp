@@ -218,7 +218,11 @@ void Entry::updateChatListSortPosition() {
 		updateChatListEntry();
 		return;
 	}
-	const auto sortKeyByDate = DialogPosFromDate(adjustedChatListTimeId());
+	const auto date = adjustedChatListTimeId();
+	if (TimeId(_sortKeyByDateBase >> 32) != date) {
+		_sortKeyByDateBase = DialogPosFromDate(date);
+	}
+	const auto sortKeyByDate = _sortKeyByDateBase;
 	_sortKeyByDate = (owner().dialogsUnreadOnTop()
 		&& hasUnreadUnmutedForSort())
 		? UnreadOnTopDialogPos(sortKeyByDate)
@@ -230,7 +234,7 @@ void Entry::updateChatListSortPosition() {
 	if (needUpdateInChatList()) {
 		setChatListExistence(true);
 	} else {
-		_sortKeyInChatList = _sortKeyByDate = 0;
+		_sortKeyInChatList = _sortKeyByDate = _sortKeyByDateBase = 0;
 	}
 }
 

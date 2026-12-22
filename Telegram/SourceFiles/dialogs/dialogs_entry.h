@@ -210,6 +210,7 @@ private:
 	base::flat_map<FilterId, RowsByLetter> _chatListLinks;
 	uint64 _sortKeyInChatList = 0;
 	uint64 _sortKeyByDate = 0;
+	uint64 _sortKeyByDateBase = 0;
 	base::flat_map<FilterId, int> _pinnedIndex;
 	base::flat_map<FilterId, uint8> _tagColors;
 	mutable Ui::PeerBadge _chatListPeerBadge;
