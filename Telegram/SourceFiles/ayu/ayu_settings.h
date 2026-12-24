@@ -270,6 +270,11 @@ public:
 	[[nodiscard]] MessageShotSettings &messageShotSettings() { return _messageShotSettings; }
 	[[nodiscard]] const MessageShotSettings &messageShotSettings() const { return _messageShotSettings; }
 
+	void setFilterExcludedChannels(std::unordered_set<uint64> ids);
+	[[nodiscard]] const std::unordered_set<uint64> &filterExcludedChannels() const {
+		return _filterExcludedChannels;
+	}
+
 	void addShadowBan(int64 id);
 	void removeShadowBan(int64 id);
 	[[nodiscard]] bool isShadowBanned(const int64 id) const { return _shadowBanIds.contains(id); }
@@ -661,6 +666,7 @@ private:
 	rpl::variable<bool> _saveDeletedMessages = true;
 	rpl::variable<bool> _saveMessagesHistory = true;
 	rpl::variable<bool> _saveForBots = false;
+	std::unordered_set<uint64> _filterExcludedChannels;
 	std::unordered_set<int64> _shadowBanIds;
 	rpl::variable<bool> _filtersEnabled = false;
 	rpl::variable<bool> _filtersEnabledInChats = false;

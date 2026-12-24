@@ -512,6 +512,15 @@ void AyuSettings::setUseGlobalGhostMode(bool val) {
 	save();
 }
 
+void AyuSettings::setFilterExcludedChannels(std::unordered_set<uint64> ids) {
+	if (_filterExcludedChannels != ids) {
+		_filterExcludedChannels = std::move(ids);
+		FiltersCacheController::rebuildCache();
+		FiltersCacheController::fireUpdate();
+		save();
+	}
+}
+
 void AyuSettings::addShadowBan(int64 id) {
 	if (_shadowBanIds.insert(id).second) {
 		FiltersCacheController::rebuildCache();
@@ -1166,6 +1175,7 @@ void to_json(nlohmann::json &j, const AyuSettings &s) {
 		{"saveDeletedMessages", s._saveDeletedMessages.current()},
 		{"saveMessagesHistory", s._saveMessagesHistory.current()},
 		{"saveForBots", s._saveForBots.current()},
+		{"filterExcludedChannels", s._filterExcludedChannels},
 		{"shadowBanIds", s._shadowBanIds},
 		{"filtersEnabled", s._filtersEnabled.current()},
 		{"filtersEnabledInChats", s._filtersEnabledInChats.current()},
@@ -1283,6 +1293,10 @@ void from_json(const nlohmann::json &j, AyuSettings &s) {
 	s._saveDeletedMessages = ValueOr(j, "saveDeletedMessages", defaults._saveDeletedMessages.current());
 	s._saveMessagesHistory = ValueOr(j, "saveMessagesHistory", defaults._saveMessagesHistory.current());
 	s._saveForBots = ValueOr(j, "saveForBots", defaults._saveForBots.current());
+	s._filterExcludedChannels = ValueOr(
+		j,
+		"filterExcludedChannels",
+		defaults._filterExcludedChannels);
 	s._shadowBanIds = ValueOr(j, "shadowBanIds", defaults._shadowBanIds);
 	s._filtersEnabled = ValueOr(j, "filtersEnabled", defaults._filtersEnabled.current());
 	s._filtersEnabledInChats = ValueOr(j, "filtersEnabledInChats", defaults._filtersEnabledInChats.current());

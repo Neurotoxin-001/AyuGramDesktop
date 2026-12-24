@@ -18,6 +18,11 @@
 #include "ayu/ayu_settings.h"
 #include "boxes/abstract_box.h"
 #include "boxes/peer_list_box.h"
+#include "boxes/peer_list_controllers.h"
+#include "data/data_peer.h"
+#include "data/data_session.h"
+#include "history/history.h"
+#include "main/main_session.h"
 #include "core/application.h"
 #include "inline_bots/bot_attach_web_view.h"
 #include "settings/settings_builder.h"
@@ -123,6 +128,78 @@ void BuildShared(SectionBuilder &builder) {
 	});
 }
 
+class ExcludedChannelsController final : public ChatsListBoxController {
+public:
+	explicit ExcludedChannelsController(not_null<::Main::Session*> session)
+	: ChatsListBoxController(session)
+	, _session(session) {
+	}
+
+	::Main::Session &session() const override {
+		return *_session;
+	}
+
+	void rowClicked(not_null<PeerListRow*> row) override {
+		delegate()->peerListSetRowChecked(row, !row->checked());
+	}
+
+	void saveSelection(not_null<PeerListBox*> box) const {
+		auto &settings = AyuSettings::getInstance();
+		auto ids = settings.filterExcludedChannels();
+		for (const auto id : _initialSelection) {
+			ids.erase(id);
+		}
+		for (const auto peer : box->collectSelectedRows()) {
+			ids.insert(peerToChannel(peer->id).bare);
+		}
+		settings.setFilterExcludedChannels(std::move(ids));
+	}
+
+private:
+	void prepareViewHook() override {
+		delegate()->peerListSetTitle(tr::ayu_FiltersExcludedChannels());
+		auto peers = std::vector<not_null<PeerData*>>();
+		for (const auto id : AyuSettings::getInstance().filterExcludedChannels()) {
+			const auto peer = session().data().peerLoaded(ChannelId(id));
+			if (peer && peer->isBroadcast()) {
+				peers.push_back(peer);
+				_initialSelection.push_back(id);
+			}
+		}
+		delegate()->peerListAddSelectedPeers(peers);
+	}
+
+	std::unique_ptr<Row> createRow(not_null<History*> history) override {
+		return history->peer->isBroadcast()
+			? std::make_unique<Row>(history)
+			: nullptr;
+	}
+
+	const not_null<::Main::Session*> _session;
+	std::vector<uint64> _initialSelection;
+};
+
+void BuildExcludedChannels(SectionBuilder &builder) {
+	const auto controller = builder.controller();
+	builder.addButton({
+		.id = u"ayu/filterExcludedChannels"_q,
+		.title = tr::ayu_FiltersExcludedChannels(),
+		.st = &st::settingsButtonNoIcon,
+		.onClick = [=] {
+			auto list = std::make_unique<ExcludedChannelsController>(
+				&controller->session());
+			auto init = [ctrl = list.get()](not_null<PeerListBox*> box) {
+				box->addButton(tr::lng_settings_save(), [=] {
+					ctrl->saveSelection(box);
+					box->closeBox();
+				});
+				box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+			};
+			controller->show(Box<PeerListBox>(std::move(list), std::move(init)));
+		},
+	});
+}
+
 void BuildShadowBan(SectionBuilder &builder) {
 	const auto controller = builder.controller();
 
@@ -188,6 +265,7 @@ const auto kMeta = BuildHelper({
 }, [](SectionBuilder &builder) {
 	BuildFiltersSettings(builder);
 	BuildShared(builder);
+	BuildExcludedChannels(builder);
 	BuildShadowBan(builder);
 	BuildPerDialog(builder);
 });

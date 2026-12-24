@@ -24,6 +24,15 @@
 #include <unordered_set>
 
 namespace FiltersController {
+namespace {
+
+[[nodiscard]] bool IsExcludedChannel(not_null<PeerData*> peer) {
+	return peer->isBroadcast()
+		&& AyuSettings::getInstance().filterExcludedChannels().contains(
+			peerToChannel(peer->id).bare);
+}
+
+} // namespace
 
 std::unordered_set<long long> showingFilteredMessages;
 
@@ -147,7 +156,9 @@ bool isBlocked(const not_null<PeerData*> peer) {
 }
 
 bool filtered(const not_null<HistoryItem*> item) {
-	if (showingFilteredMessages.contains(item->history()->peer->id.value)) {
+	const auto peer = item->history()->peer;
+	if (IsExcludedChannel(peer)
+		|| showingFilteredMessages.contains(peer->id.value)) {
 		return false;
 	}
 
@@ -165,7 +176,7 @@ bool filtered(const not_null<HistoryItem*> item) {
 		return true;
 	}
 
-	if (!isEnabled(item->history()->peer)) {
+	if (!isEnabled(peer)) {
 		return false;
 	}
 
@@ -177,7 +188,7 @@ bool filtered(const not_null<HistoryItem*> item) {
 	const auto cache = FiltersCacheController::snapshot();
 	const auto res = isFiltered(
 		FilterUtils::ExtractAllText(item, group),
-		getDialogIdFromPeer(item->history()->peer),
+		getDialogIdFromPeer(peer),
 		cache);
 
 	// sometimes item has empty text.
@@ -191,6 +202,9 @@ bool filtered(const not_null<HistoryItem*> item) {
 }
 
 std::optional<bool> filteredMessagesShown(not_null<PeerData*> peer) {
+	if (IsExcludedChannel(peer)) {
+		return std::nullopt;
+	}
 	if (!showingFilteredMessages.contains(peer->id.value)
 		&& !FiltersCacheController::hasFilteredMessages(peer)) {
 		return std::nullopt;
